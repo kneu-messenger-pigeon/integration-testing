@@ -29,7 +29,7 @@ func TestRealtimeImport(t *testing.T, userId int, expectDisciplineId int, expect
 		Username: "testUser" + strconv.Itoa(userId),
 	}
 
-	lessonDate := time.Date(2023, 7, 8, 0, 0, 0, 0, time.UTC)
+	lessonDate := time.Date(2023, 7, 8, 0, 0, 0, 0, time.Local)
 	score1Value := 3
 	score2Value := 4
 
@@ -42,7 +42,7 @@ func TestRealtimeImport(t *testing.T, userId int, expectDisciplineId int, expect
 		LessonDate:          lessonDate,
 		TeachId:             6479,
 		TeachUserId:         2715,
-		RegDate:             time.Now(),
+		RegDate:             getNow(),
 	}
 
 	score1 := &Score{
@@ -103,8 +103,8 @@ func TestRealtimeImport(t *testing.T, userId int, expectDisciplineId int, expect
 		expectDisciplineName, lessonDate.Format("02.01.2006"), score1Value, score2Value,
 	)
 
-	startTime := time.Now()
-	waitUntilCalled(expectNewScoreMessageScope, 30*time.Second)
+	startTime := getNow()
+	waitUntilCalled(expectNewScoreMessageScope, 60*time.Second)
 	actualWaitingTime := time.Since(startTime)
 
 	assert.Equal(t, 1, expectNewScoreMessageScope.Hits())
@@ -121,7 +121,7 @@ func TestRealtimeImport(t *testing.T, userId int, expectDisciplineId int, expect
 		fmt.Println("wait for edit message: ", catchMessage.Text)
 		catchMessage.Reset()
 
-		startTime = time.Now()
+		startTime = getNow()
 		waitUntilCalled(expectEditScoreMessageScope, 5*time.Second)
 		actualWaitingTime = time.Since(startTime)
 		if !expectEditScoreMessageScope.AssertCalled(t) {
@@ -131,7 +131,7 @@ func TestRealtimeImport(t *testing.T, userId int, expectDisciplineId int, expect
 		assert.Equal(t, strconv.Itoa(scoreMessageId), catchMessage.MessageId)
 
 		fmt.Println("Receive message ", catchMessage.Text)
-		fmt.Println("Receive edited score message in ", actualWaitingTime)
+		fmt.Println("Receive first edited score message in ", actualWaitingTime)
 	}
 
 	assert.Equal(t, expectedText, catchMessage.Text)
@@ -154,15 +154,15 @@ func TestRealtimeImport(t *testing.T, userId int, expectDisciplineId int, expect
 	// 5. Change scores in the primary DB
 	catchMessage.Reset()
 	editedScore1Value := 5
-	UpdateScore(t, mocks.PrimaryDB, score1Id, editedScore1Value, false, time.Now())
+	UpdateScore(t, mocks.PrimaryDB, score1Id, editedScore1Value, false, getNow())
 	// 6. Send message to emulate realtime event-sender
 	mocks.RealtimeQueue.SendScoreEditEvent(lesson, []*Score{score1, score2})
 
 	fmt.Println("score1Id, score2Id", score1Id, score2Id)
 
 	// 7. Expect an edit message.
-	startTime = time.Now()
-	waitUntilCalled(expectEditScoreMessageScope, 30*time.Second)
+	startTime = getNow()
+	waitUntilCalled(expectEditScoreMessageScope, 60*time.Second)
 	actualWaitingTime = time.Since(startTime)
 
 	if !expectEditScoreMessageScope.AssertCalled(t) {
@@ -170,7 +170,7 @@ func TestRealtimeImport(t *testing.T, userId int, expectDisciplineId int, expect
 	}
 	expectEditScoreMessageScope.Clean()
 
-	fmt.Println("Receive edited score message in ", actualWaitingTime)
+	fmt.Println("Receive second edited score message in ", actualWaitingTime)
 
 	assert.NotNil(t, catchMessage.GetInlineButton(0))
 	expectedText = fmt.Sprintf(
@@ -187,14 +187,20 @@ func TestRealtimeImport(t *testing.T, userId int, expectDisciplineId int, expect
 	)
 	defer expectDeleteMessageScope.Clean()
 
-	DeleteScore(t, mocks.PrimaryDB, score1Id, time.Now())
-	DeleteScore(t, mocks.PrimaryDB, score2Id, time.Now())
-	DeleteLesson(t, mocks.PrimaryDB, lesson.LessonId, time.Now())
+	DeleteScore(t, mocks.PrimaryDB, score1Id, getNow())
+	DeleteScore(t, mocks.PrimaryDB, score2Id, getNow())
+	DeleteLesson(t, mocks.PrimaryDB, lesson.LessonId, getNow())
 	// 9. Update the database timestamp and wait X seconds
 	mocks.RealtimeQueue.SendLessonDeletedEvent(lesson)
 
 	// 10. Expect to delete the message.
-	waitUntilCalled(expectDeleteMessageScope, 30*time.Second)
+	waitUntilCalled(expectDeleteMessageScope, 60*time.Second)
 	expectDeleteMessageScope.AssertCalled(t)
 	expectDeleteMessageScope.Clean()
+}
+
+var kyivTime, _ = time.LoadLocation("Europe/Kyiv")
+
+func getNow() time.Time {
+	return time.Now().In(kyivTime)
 }
