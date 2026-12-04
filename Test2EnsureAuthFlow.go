@@ -136,7 +136,7 @@ func Test2EnsureAuthFlow(t *testing.T) {
 	if strings.HasPrefix(lines[5], "03.07.2023 *24*") {
 		// pass
 		if !strings.Contains(lines[5], "_Лабораторна роб._") {
-			t.Logf("Notice: Unexpected score line details: " + lines[5])
+			t.Logf("Notice: Unexpected score line details: %s", lines[5])
 		}
 	} else {
 		assert.Fail(t, "Unexpected score line: "+lines[5], "expected to start with '03.07.2023 *24*'")

@@ -67,13 +67,13 @@ func (mockServer *KneuAuthMockServer) EmulateAuthFlow(t *testing.T, authUrlStrin
 	}
 
 	if !strings.HasPrefix(authUrlString, config.kneuBaseUrl) {
-		t.Errorf("auth authUrl does not start with kneuBaseUrl: " + authUrlString)
+		t.Errorf("auth authUrl does not start with kneuBaseUrl: %s", authUrlString)
 		t.FailNow()
 		return
 	}
 
 	if authUrl.Query().Get("response_type") != "code" {
-		t.Errorf("response_type is not code in auth authUrl: " + authUrlString)
+		t.Errorf("response_type is not code in auth authUrl: %s", authUrlString)
 		t.FailNow()
 		return
 	}
@@ -82,13 +82,13 @@ func (mockServer *KneuAuthMockServer) EmulateAuthFlow(t *testing.T, authUrlStrin
 	state := authUrl.Query().Get("state")
 
 	if origRedirectUriString == "" {
-		t.Errorf("redirect_uri is empty in auth authUrl: " + authUrlString)
+		t.Errorf("redirect_uri is empty in auth authUrl: %s", authUrlString)
 		t.FailNow()
 		return
 	}
 
 	if state == "" {
-		t.Errorf("state is empty in auth authUrl: " + authUrlString)
+		t.Errorf("state is empty in auth authUrl: %s", authUrlString)
 		t.FailNow()
 		return
 	}
